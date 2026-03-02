@@ -1,0 +1,586 @@
+"""
+SISTEMA DE GESTIÓN DE ESTUDIANTES
+==================================
+Autor: Jose Morillo
+Fecha: 13/02/2026
+Versión: 8.0
+"""
+
+# ============================================
+# CONSTANTES DEL SISTEMA
+# ============================================
+MAX_ESTUDIANTES = 100
+MAX_MATERIAS = 10
+MAX_EVALUACIONES_POR_MATERIA = 10
+NOTA_MAXIMA = 5.0
+NOTA_MINIMA_APROBACION = 5.0
+NOTA_MAXIMA_REPROBACION = 2.0
+
+# ============================================
+# DEFINICIÓN DE ESTRUCTURAS DE DATOS
+# ============================================
+class Estudiante:
+    """Clase que representa a un estudiante"""
+    def __init__(self):
+        self.id = 0
+        self.nombre = ""
+        self.edad = 0
+        self.materias = {}
+        self.cantidad_materias = 0
+        self.promedio_global = 0.0
+        self.estado_global = ""
+
+# ============================================
+# VARIABLES GLOBALES
+# ============================================
+estudiantes = []
+total_estudiantes = 0
+
+# ============================================
+# FUNCIONES AUXILIARES
+# ============================================
+def obtener_materias_predefinidas():
+    return [
+        "Matemáticas", "Lengua y Literatura", "Ciencias Naturales",
+        "Ciencias Sociales", "Inglés", "Física", "Química", "Biología",
+        "Historia", "Geografía", "Educación Física", "Arte", "Música",
+        "Informática", "Filosofía", "Ética"
+    ]
+
+# ============================================
+# FUNCIONES DE VALIDACIÓN
+# ============================================
+def validar_id_unico(id_estudiante):
+    for estudiante in estudiantes:
+        if estudiante.id == id_estudiante:
+            return False
+    return True
+
+def validar_nombre(nombre):
+    return len(nombre.strip()) >= 3
+
+def validar_edad(edad):
+    return 15 <= edad <= 100
+
+def validar_nota(nota):
+    return 0.0 <= nota <= NOTA_MAXIMA
+
+# ============================================
+# FUNCIONES DE NEGOCIO
+# ============================================
+def calcular_promedio_lista(valores):
+    if not valores:
+        return 0.0
+    return sum(valores) / len(valores)
+
+def determinar_estado_materia(promedio):
+    if promedio >= NOTA_MINIMA_APROBACION:
+        return "APROBADA"
+    elif promedio <= NOTA_MAXIMA_REPROBACION:
+        return "REPROBADA"
+    else:
+        return "EN RIESGO"
+
+def limpiar_pantalla():
+    import os
+    os.system('cls' if os.name == 'nt' else 'clear')
+
+def pausar():
+    input("\nPresione Enter para continuar...")
+
+def es_comando_retroceder(entrada):
+    if isinstance(entrada, str):
+        return entrada.lower() in ['atras', '0', 'back', 'retroceder', 'cancelar']
+    return False
+
+# ============================================
+# FUNCIONES DE INPUT CON RETROCESO
+# ============================================
+def input_con_retroceso(mensaje, validacion=None, mensaje_error="❌ Error: Entrada inválida"):
+    while True:
+        entrada = input(mensaje).strip()
+        
+        if es_comando_retroceder(entrada):
+            return "RETROCEDER"
+        
+        if validacion:
+            try:
+                if validacion(entrada):
+                    return entrada
+                else:
+                    print(mensaje_error)
+            except:
+                print(mensaje_error)
+        else:
+            return entrada
+
+def input_int_con_retroceso(mensaje, min_val, max_val, mensaje_error=None):
+    if mensaje_error is None:
+        mensaje_error = f"❌ Error: Debe ingresar un número entre {min_val} y {max_val}"
+    
+    while True:
+        entrada = input(mensaje).strip()
+        
+        if es_comando_retroceder(entrada):
+            return "RETROCEDER"
+        
+        try:
+            valor = int(entrada)
+            if min_val <= valor <= max_val:
+                return valor
+            else:
+                print(mensaje_error)
+        except ValueError:
+            print("❌ Error: Ingrese un número válido")
+
+def input_float_con_retroceso(mensaje, min_val, max_val, mensaje_error=None):
+    if mensaje_error is None:
+        mensaje_error = f"❌ Error: Debe ingresar un número entre {min_val} y {max_val}"
+    
+    while True:
+        entrada = input(mensaje).strip()
+        
+        if es_comando_retroceder(entrada):
+            return "RETROCEDER"
+        
+        try:
+            valor = float(entrada)
+            if min_val <= valor <= max_val:
+                return valor
+            else:
+                print(mensaje_error)
+        except ValueError:
+            print("❌ Error: Ingrese un número válido")
+
+# ============================================
+# FUNCIONES DE INTERFAZ DE USUARIO
+# ============================================
+def mostrar_menu():
+    limpiar_pantalla()
+    
+    print("=" * 60)
+    print("   SISTEMA DE GESTIÓN DE ESTUDIANTES")
+    print("=" * 60)
+    print("1. 📝 REGISTRAR NUEVO ESTUDIANTE")
+    print("2. 🔍 CONSULTAR ESTUDIANTE POR ID")
+    print("3. 📊 VER PROMEDIOS DE TODOS LOS ESTUDIANTES")
+    print("4. 📈 MOSTRAR ESTADÍSTICAS GENERALES")
+    print("5. 🚪 SALIR")
+    print("=" * 60)
+    print("💡 'atras' o '0' para retroceder")
+    print("=" * 60)
+    
+    try:
+        opcion = input("Seleccione una opción (1-5): ").strip()
+        
+        if es_comando_retroceder(opcion):
+            return 0
+        
+        opcion = int(opcion)
+        if 1 <= opcion <= 5:
+            return opcion
+        return 0
+    except ValueError:
+        return 0
+
+def ejecutar_registro_estudiante():
+    """
+    Registra un nuevo estudiante con materias y evaluaciones personalizables
+    """
+    global estudiantes, total_estudiantes
+    
+    if total_estudiantes >= MAX_ESTUDIANTES:
+        print("❌ Error: Capacidad máxima alcanzada")
+        pausar()
+        return
+    
+    print("\n" + "=" * 60)
+    print("📝 REGISTRO DE NUEVO ESTUDIANTE")
+    print("=" * 60)
+    
+    nuevo = Estudiante()
+    
+    # PASO 1: ID del estudiante
+    while True:
+        print("\n--- PASO 1: ID del Estudiante ---")
+        id_input = input_int_con_retroceso("🆔 ID del estudiante: ", 1, 99999999)
+        
+        if id_input == "RETROCEDER":
+            print("\n⚠️ Operación cancelada")
+            pausar()
+            return
+        
+        if validar_id_unico(id_input):
+            nuevo.id = id_input
+            break
+        else:
+            print("❌ Error: ID ya existe. Ingrese otro.")
+    
+    # PASO 2: Nombre del estudiante
+    while True:
+        print("\n--- PASO 2: Nombre del Estudiante ---")
+        nombre_input = input_con_retroceso("👤 Nombre completo: ", validar_nombre, "❌ Error: Nombre inválido (mínimo 3 caracteres)")
+        
+        if nombre_input == "RETROCEDER":
+            print("\n⚠️ Retrocediendo...")
+            continue
+        
+        nuevo.nombre = nombre_input
+        break
+    
+    # PASO 3: Edad del estudiante
+    while True:
+        print("\n--- PASO 3: Edad del Estudiante ---")
+        edad_input = input_int_con_retroceso("🎂 Edad: ", 15, 100, "❌ Error: Edad debe ser entre 15 y 100 años")
+        
+        if edad_input == "RETROCEDER":
+            print("\n⚠️ Retrocediendo...")
+            continue
+        
+        nuevo.edad = edad_input
+        break
+    
+    # PASO 4: Cantidad de materias
+    materias_sugeridas = obtener_materias_predefinidas()
+    
+    while True:
+        print("\n--- PASO 4: Materias ---")
+        print("📋 Sugerencias:")
+        for i, materia in enumerate(materias_sugeridas[:MAX_MATERIAS], 1):
+            print(f"   {i}. {materia}")
+        
+        cantidad_input = input_int_con_retroceso(f"\n📚 ¿Cuántas materias? (1 - {MAX_MATERIAS}): ", 1, MAX_MATERIAS)
+        
+        if cantidad_input == "RETROCEDER":
+            print("\n⚠️ Retrocediendo...")
+            continue
+        
+        nuevo.cantidad_materias = cantidad_input
+        break
+    
+    # Registrar materias
+    materias_dict = {}
+    
+    for m in range(nuevo.cantidad_materias):
+        print(f"\n{'='*50}")
+        print(f"📌 MATERIA {m+1} DE {nuevo.cantidad_materias}")
+        print(f"{'='*50}")
+        
+        # Nombre de la materia
+        while True:
+            materia_input = input_con_retroceso(f"📚 Nombre de la materia {m+1}: ")
+            
+            if materia_input == "RETROCEDER":
+                if m > 0:
+                    print("\n⚠️ Retrocediendo...")
+                    m -= 1
+                    break
+                else:
+                    print("\n⚠️ Retrocediendo...")
+                    while True:
+                        cantidad_input = input_int_con_retroceso(f"\n📚 ¿Cuántas materias? (1 - {MAX_MATERIAS}): ", 1, MAX_MATERIAS)
+                        
+                        if cantidad_input == "RETROCEDER":
+                            print("\n⚠️ Operación cancelada")
+                            pausar()
+                            return
+                        
+                        nuevo.cantidad_materias = cantidad_input
+                        materias_dict = {}
+                        m = -1
+                        break
+                    break
+            
+            if not materia_input:
+                print("❌ Error: El nombre no puede estar vacío.")
+                continue
+                
+            if materia_input in materias_dict:
+                print(f"❌ Error: '{materia_input}' ya existe.")
+            else:
+                materia = materia_input
+                break
+        
+        if materia_input == "RETROCEDER" and m >= 0:
+            continue
+        
+        if m == -1:
+            continue
+        
+        # Cantidad de evaluaciones
+        while True:
+            print(f"\n--- Evaluaciones para {materia} ---")
+            cantidad_eval_input = input_int_con_retroceso(f"📝 ¿Cuántas evaluaciones? (1 - {MAX_EVALUACIONES_POR_MATERIA}): ", 1, MAX_EVALUACIONES_POR_MATERIA)
+            
+            if cantidad_eval_input == "RETROCEDER":
+                print("\n⚠️ Retrocediendo...")
+                m -= 1
+                break
+            
+            cantidad_evaluaciones = cantidad_eval_input
+            break
+        
+        if cantidad_eval_input == "RETROCEDER":
+            continue
+        
+        print(f"\n--- Registro de {cantidad_evaluaciones} evaluaciones ---")
+        
+        evaluaciones_dict = {}
+        valores_notas = []
+        
+        # Registrar evaluaciones
+        evaluacion_completa = True
+        for e in range(cantidad_evaluaciones):
+            while True:
+                print(f"\n--- Evaluación {e+1} de {cantidad_evaluaciones} ---")
+                
+                nombre_eval = input_con_retroceso(f"📝 Nombre de la evaluación: ")
+                
+                if nombre_eval == "RETROCEDER":
+                    print("\n⚠️ Retrocediendo...")
+                    evaluacion_completa = False
+                    break
+                
+                if not nombre_eval:
+                    print("❌ Error: El nombre no puede estar vacío.")
+                    continue
+                
+                if nombre_eval in evaluaciones_dict:
+                    print(f"❌ Error: '{nombre_eval}' ya existe.")
+                    continue
+                
+                nota_input = input_float_con_retroceso(f"   Nota para '{nombre_eval}' (0.0 - {NOTA_MAXIMA}): ", 0.0, NOTA_MAXIMA)
+                
+                if nota_input == "RETROCEDER":
+                    print("\n⚠️ Retrocediendo...")
+                    continue
+                
+                evaluaciones_dict[nombre_eval] = nota_input
+                valores_notas.append(nota_input)
+                break
+            
+            if not evaluacion_completa:
+                break
+        
+        if not evaluacion_completa:
+            continue
+        
+        # Calcular promedio
+        promedio_materia = calcular_promedio_lista(valores_notas)
+        estado_materia = determinar_estado_materia(promedio_materia)
+        
+        # Guardar materia
+        materias_dict[materia] = {
+            "evaluaciones": evaluaciones_dict,
+            "promedio": promedio_materia,
+            "estado": estado_materia
+        }
+        
+        # Resumen
+        print(f"\n📊 {materia}: {promedio_materia:.2f} - {estado_materia}")
+        
+        continuar = input_con_retroceso("\nEnter para continuar o 'atras' para corregir: ")
+        
+        if es_comando_retroceder(continuar):
+            print("\n⚠️ Retrocediendo...")
+            m -= 1
+            del materias_dict[materia]
+            continue
+    
+    # Guardar materias
+    nuevo.materias = materias_dict
+    
+    # Calcular promedio global
+    suma_promedios = sum(materias_dict[m]["promedio"] for m in materias_dict)
+    nuevo.promedio_global = suma_promedios / nuevo.cantidad_materias
+    
+    # Estado global
+    if nuevo.promedio_global >= NOTA_MINIMA_APROBACION:
+        nuevo.estado_global = "APROBADO"
+    elif nuevo.promedio_global <= NOTA_MAXIMA_REPROBACION:
+        nuevo.estado_global = "REPROBADO"
+    else:
+        nuevo.estado_global = "EN RIESGO"
+    
+    # Resumen final
+    print(f"\n{'='*60}")
+    print("📊 RESUMEN FINAL")
+    print(f"{'='*60}")
+    print(f"👤 {nuevo.nombre} (ID: {nuevo.id})")
+    print(f"🎂 {nuevo.edad} años")
+    print(f"📚 {nuevo.cantidad_materias} materias")
+    
+    for materia, datos in materias_dict.items():
+        print(f"\n   📌 {materia}: {datos['promedio']:.2f} - {datos['estado']}")
+    
+    print(f"\n📊 PROMEDIO GLOBAL: {nuevo.promedio_global:.2f}")
+    print(f"📌 ESTADO GLOBAL: {nuevo.estado_global}")
+    
+    # Confirmar guardado
+    print("\n💡 Escriba 'atras' para cancelar o Enter para guardar")
+    confirmar = input_con_retroceso("¿Guardar estudiante? (Enter = sí): ")
+    
+    if es_comando_retroceder(confirmar):
+        print("\n⚠️ Registro cancelado")
+        pausar()
+        return
+    
+    estudiantes.append(nuevo)
+    total_estudiantes += 1
+    print(f"\n✅ Estudiante registrado")
+    pausar()
+
+def ejecutar_consulta_estudiante():
+    if total_estudiantes == 0:
+        print("❌ No hay estudiantes")
+        pausar()
+        return
+    
+    try:
+        id_buscar = int(input("ID del estudiante: "))
+        
+        for estudiante in estudiantes:
+            if estudiante.id == id_buscar:
+                print("\n" + "=" * 60)
+                print(f"📋 DATOS (ID: {estudiante.id})")
+                print("=" * 60)
+                print(f"👤 {estudiante.nombre}")
+                print(f"🎂 {estudiante.edad} años")
+                
+                for materia, datos in estudiante.materias.items():
+                    print(f"\n   📌 {materia} - {datos['estado']} ({datos['promedio']:.2f})")
+                    for eval_nombre, nota in datos['evaluaciones'].items():
+                        print(f"      • {eval_nombre}: {nota:.2f}")
+                
+                print(f"\n📊 Global: {estudiante.promedio_global:.2f} - {estudiante.estado_global}")
+                print("=" * 60)
+                pausar()
+                return
+        
+        print(f"❌ No existe ID {id_buscar}")
+        pausar()
+        
+    except ValueError:
+        print("❌ Error: ID inválido")
+        pausar()
+
+def ejecutar_calculo_promedios():
+    if total_estudiantes == 0:
+        print("❌ No hay estudiantes")
+        pausar()
+        return
+    
+    print("\n" + "=" * 70)
+    print("📊 PROMEDIOS")
+    print("=" * 70)
+    
+    for estudiante in estudiantes:
+        print(f"\n📌 {estudiante.nombre} (ID: {estudiante.id})")
+        
+        for materia, datos in estudiante.materias.items():
+            if datos['promedio'] >= NOTA_MINIMA_APROBACION:
+                icono = "✅"
+            elif datos['promedio'] <= NOTA_MAXIMA_REPROBACION:
+                icono = "❌"
+            else:
+                icono = "⚠️"
+            
+            print(f"   {icono} {materia}: {datos['promedio']:.2f}")
+        
+        if estudiante.promedio_global >= NOTA_MINIMA_APROBACION:
+            icono_global = "✅"
+        elif estudiante.promedio_global <= NOTA_MAXIMA_REPROBACION:
+            icono_global = "❌"
+        else:
+            icono_global = "⚠️"
+        
+        print(f"\n   {icono_global} Global: {estudiante.promedio_global:.2f} - {estudiante.estado_global}")
+        print("-" * 50)
+    
+    pausar()
+
+def mostrar_estadisticas_generales():
+    if total_estudiantes == 0:
+        print("❌ No hay estudiantes")
+        pausar()
+        return
+    
+    aprobados = 0
+    reprobados = 0
+    riesgo = 0
+    suma_promedios = 0
+    total_materias = 0
+    total_evaluaciones = 0
+    
+    for estudiante in estudiantes:
+        if estudiante.estado_global == "APROBADO":
+            aprobados += 1
+        elif estudiante.estado_global == "REPROBADO":
+            reprobados += 1
+        else:
+            riesgo += 1
+        
+        suma_promedios += estudiante.promedio_global
+        total_materias += len(estudiante.materias)
+        
+        for datos in estudiante.materias.values():
+            total_evaluaciones += len(datos['evaluaciones'])
+    
+    print("\n" + "=" * 60)
+    print("📈 ESTADÍSTICAS")
+    print("=" * 60)
+    
+    print(f"\n📊 Estudiantes: {total_estudiantes}")
+    print(f"   ✅ Aprobados: {aprobados}")
+    print(f"   ❌ Reprobados: {reprobados}")
+    print(f"   ⚠️  En riesgo: {riesgo}")
+    
+    print(f"\n📊 Materias: {total_materias}")
+    print(f"📊 Evaluaciones: {total_evaluaciones}")
+    
+    if total_estudiantes > 0:
+        print(f"\n📊 Promedio general: {suma_promedios/total_estudiantes:.2f}")
+        print(f"📊 % Aprobación: {(aprobados * 100) / total_estudiantes:.1f}%")
+    
+    print("=" * 60)
+    pausar()
+
+# ============================================
+# FUNCIÓN PRINCIPAL
+# ============================================
+def main():
+    limpiar_pantalla()
+    
+    print("=" * 60)
+    print("   SISTEMA DE GESTIÓN DE ESTUDIANTES")
+    print("=" * 60)
+    print("   Versión: 8.0")
+    print("   Estado: 🟢 CONECTADO")
+    print("=" * 60)
+    pausar()
+    
+    opcion = 0
+    
+    while opcion != 5:
+        opcion = mostrar_menu()
+        
+        if opcion == 1:
+            ejecutar_registro_estudiante()
+        elif opcion == 2:
+            ejecutar_consulta_estudiante()
+        elif opcion == 3:
+            ejecutar_calculo_promedios()
+        elif opcion == 4:
+            mostrar_estadisticas_generales()
+        elif opcion == 5:
+            print("\n👋 Hasta luego")
+            print("   Estado: 🔴 DESCONECTADO")
+        else:
+            print("\n❌ Opción no válida")
+            pausar()
+
+# ============================================
+# PUNTO DE ENTRADA
+# ============================================
+if __name__ == "__main__":
+    main()
